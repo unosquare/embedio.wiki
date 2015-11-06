@@ -1,4 +1,8 @@
-Welcome to the embedio wiki!
+![EmbedIO](http://unosquare.github.io/embedio/images/embedio.png)
+
+A tiny, cross-platform, module based, MIT-licensed web server.
+
+Check [EmbedIO web site](http://unosquare.github.io/embedio/)
 
 # Samples and Gists
 
