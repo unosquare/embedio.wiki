@@ -1,4 +1,4 @@
-# How to receive Multipart information
+# How to receive a Multipart request
 
 You can receive multipart request if you include this static method (from http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post):
 
