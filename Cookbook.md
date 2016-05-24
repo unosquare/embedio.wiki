@@ -2,7 +2,7 @@
 
 You can receive multipart request if you include this static method (from http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post):
 
-``
+```csharp
 private static async Task ParseFiles(Stream data, string contentType, Action<string, Stream> fileProcessor)
         {
             var streamContent = new StreamContent(data);
@@ -25,6 +25,6 @@ private static async Task ParseFiles(Stream data, string contentType, Action<str
                 }
             }
         }
-``
+```
 
 You need to include WebApi Client Nuget (https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client)
