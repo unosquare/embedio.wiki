@@ -1,6 +1,6 @@
-# How to receive a Multipart request
+# How to receive a Multi-part request
 
-You can receive multipart request if you include this static method (from http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post):
+You can receive multi-part request if you include this static method (from http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post):
 
 ```csharp
 private static async Task ParseFiles(Stream data, string contentType, Action<string, Stream> fileProcessor)
@@ -27,7 +27,9 @@ private static async Task ParseFiles(Stream data, string contentType, Action<str
         }
 ```
 
-You need to include WebApi Client Nuget (https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client).
+You need to include [WebApi Client Nuget](https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client).
+
+Also you can check the [HttpMultipartParser Nuget](https://www.nuget.org/packages/HttpMultipartParser/) and connect the Request input directly to the HttpMultipartParser, very helpful and small.
 
 # Random Port selection demo (@waynebloss)
 
