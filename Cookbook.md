@@ -30,3 +30,10 @@ private static async Task ParseFiles(Stream data, string contentType, Action<str
 You need to include [WebApi Client Nuget](https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client).
 
 Also you can check the [HttpMultipartParser Nuget](https://www.nuget.org/packages/HttpMultipartParser/) and connect the Request input directly to the HttpMultipartParser, very helpful and small.
+
+# How to turn off logging
+EmbedIO uses `SWAN`'s `Terminal` to display all messages. You can disable them or change the verbosity by modifying the `Terminal` settings.
+
+```csharp
+Terminal.Settings.DisplayLoggingMessageType = LogMessageType.None;
+```
