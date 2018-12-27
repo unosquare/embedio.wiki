@@ -1,4 +1,4 @@
-# Running EmbedIO with HttpSys (`HttpListenerMode.Microsoft`)
+# Running EmbedIO
 
 First, create the self-signed certified Powershell (as Admin):
 
