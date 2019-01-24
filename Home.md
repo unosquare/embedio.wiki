@@ -1,4 +1,4 @@
-![EmbedIO](http://unosquare.github.io/embedio/images/embedio.png)
+![EmbedIO](https://raw.githubusercontent.com/unosquare/embedio/master/images/embedio.png)
 
 A tiny, cross-platform, module based, MIT-licensed web server.
 
