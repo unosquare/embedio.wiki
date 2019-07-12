@@ -3,7 +3,7 @@
 This cookbook includes common tasks and solutions for EmbedIOv3.
 
 - [Reading from a POST body as a dictionary (application/x-www-form-urlencoded)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
-- [How to turn off logging](#)
+- [How to turn off logging](#how-to-turn-off-logging)
 
 ## Reading from a POST body as a dictionary (application/x-www-form-urlencoded)
 
