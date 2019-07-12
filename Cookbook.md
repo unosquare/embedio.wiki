@@ -4,6 +4,8 @@ This cookbook includes common tasks and solutions for EmbedIOv3.
 
 - [Reading from a POST body as a dictionary (application/x-www-form-urlencoded)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
 - [Reading from a POST body as a JSON payload (application/json)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
+ - [Reading from a POST body as a FormData (multipart/form-data)](#reading-from-a-post-body-as-a-formdata-multipartform-data)
+ - [Writing a binary stream](#writing-a-binary-stream)
 - [How to turn off logging](#how-to-turn-off-logging)
 
 ## Reading from a POST body as a dictionary (application/x-www-form-urlencoded)
@@ -67,6 +69,28 @@ This attribute can be used in the argument of a Controller method:
 ```
 
 This way is effective if you are using the same type in multiple methods.
+
+# Reading from a POST body as a FormData (multipart/form-data)
+
+EmbedIO doesn't provide the functionality to read from a Multipart FormData stream. But you can check the [HttpMultipartParser Nuget](https://www.nuget.org/packages/HttpMultipartParser/) and connect the Request input directly to the HttpMultipartParser, very helpful and small library.
+
+There is [another solution](http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post) but it requires this [Microsoft Nuget](https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client).
+
+# Writing a binary stream
+
+You can open the Response Output Stream with the extension [OpenResponseStream]().
+
+```csharp
+    [Route(HttpVerbs.Get, "/binary")]
+    public async Task<true> GetBinary() 
+    {
+	// Call a fictional external source
+	using (var stream = HttpContext.OpenResponseStream())
+                await stream.WriteAsync(dataBuffer, 0, 0, CancellationToken);
+		
+	return true;
+    }
+```
 
 ## How to turn off logging
 EmbedIO uses [SWAN](https://github.com/unosquare/swan)'s `Terminal` to display all messages. You can disable them or change the verbosity by modifying the `Terminal` settings.
