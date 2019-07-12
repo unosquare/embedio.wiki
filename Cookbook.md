@@ -1,43 +1,39 @@
-# How to receive a Multi-part request
+# Cookbook
 
-You can receive multi-part request if you include this static method (from http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post):
+This cookbook includes common tasks and solutions for EmbedIOv3.
+
+- [Reading from a POST body as a dictionary (application/x-www-form-urlencoded)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
+- [How to turn off logging](#)
+
+## Reading from a POST body as a dictionary (application/x-www-form-urlencoded)
+
+For reading a dictionary from an HTTP Request body inside a WebAPI method you can add an argument to your method with the attribute `FormData`.
 
 ```csharp
-private static async Task ParseFiles(Stream data, string contentType, Action<string, Stream> fileProcessor)
-        {
-            var streamContent = new StreamContent(data);
-            streamContent.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
-
-            var provider = await streamContent.ReadAsMultipartAsync();
-
-            foreach (var httpContent in provider.Contents)
-            {
-                var fileName = httpContent.Headers.ContentDisposition.FileName;
-
-                if (string.IsNullOrWhiteSpace(fileName))
-                {
-                    continue;
-                }
-
-                using (var fileContents = await httpContent.ReadAsStreamAsync())
-                {
-                    fileProcessor(fileName.Replace("\"", ""), fileContents);
-                }
-            }
-        }
+    [Route(HttpVerbs.Post, "/data")]
+    public async Task PostData([FormData] NameValueCollection data) 
+    {
+        // Perform an operation with the data
+        await SaveData(data);
+    }
 ```
 
-You need to include [WebApi Client Nuget](https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client).
+Or you can use [GetRequestFormDataAsync](#) extension method if you are working in a custom Web Module. This method works directly from `IHttpContext` and returns the key-value pairs sent by using the Content-Type 'application/x-www-form-urlencoded'.
 
-Also, you can check the [HttpMultipartParser Nuget](https://www.nuget.org/packages/HttpMultipartParser/) and connect the Request input directly to the HttpMultipartParser, very helpful and small.
+```csharp
+    [Route(HttpVerbs.Post, "/data")]
+    public async Task PostData() 
+    {
+        var data = HttpContext.GetRequestFormDataAsync(CancellationToken);
+	
+        // Perform an operation with the data
+        await SaveData(data);
+    }
+```
 
-# How to turn off logging
+## How to turn off logging
 EmbedIO uses [SWAN](https://github.com/unosquare/swan)'s `Terminal` to display all messages. You can disable them or change the verbosity by modifying the `Terminal` settings.
 
 ```csharp
 Terminal.Settings.DisplayLoggingMessageType = LogMessageType.None;
 ```
-
-# Samples and Gists
-
-* [itodorovic's Windows Forms minimal threading example](https://gist.github.com/itodorovic/745f44fde4ca4619c96a)
