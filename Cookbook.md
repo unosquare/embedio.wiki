@@ -27,7 +27,7 @@ Or you can use [GetRequestFormDataAsync](#) extension method if you are working 
     [Route(HttpVerbs.Post, "/data")]
     public async Task PostData() 
     {
-        var data = HttpContext.GetRequestFormDataAsync(CancellationToken);
+        var data = HttpContext.GetRequestFormDataAsync();
 	
         // Perform an operation with the data
         await SaveData(data);
@@ -42,7 +42,7 @@ For reading a JSON payload and deserialize it to an object from an HTTP Request 
     [Route(HttpVerbs.Post, "/data")]
     public async Task PostJsonData() 
     {
-        var data = HttpContext.GetRequestDataAsync<MyData>(CancellationToken);
+        var data = HttpContext.GetRequestDataAsync<MyData>();
 	
         // Perform an operation with the data
         await SaveData(data);
@@ -56,7 +56,7 @@ An alternative is creating a custom Attribute implementing `IRequestDataAttribut
     public class JsonGridDataRequestAttribute : Attribute, IRequestDataAttribute<WebApiController, GridDataRequest>
     {
         public Task<GridDataRequest> GetRequestDataAsync(WebApiController controller)
-            => controller.HttpContext.GetRequestDataAsync(RequestDeserializer.Json<GridDataRequest>, controller.CancellationToken);
+            => controller.HttpContext.GetRequestDataAsync(RequestDeserializer.Json<GridDataRequest>);
     }
 ```
 
@@ -86,7 +86,7 @@ You can open the Response Output Stream with the extension [OpenResponseStream](
     {
 	// Call a fictional external source
 	using (var stream = HttpContext.OpenResponseStream())
-                await stream.WriteAsync(dataBuffer, 0, 0, CancellationToken);
+                await stream.WriteAsync(dataBuffer, 0, 0);
     }
 ```
 
