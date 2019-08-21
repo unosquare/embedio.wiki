@@ -91,8 +91,8 @@ You can open the Response Output Stream with the extension [OpenResponseStream](
 ```
 
 ## How to turn off logging
-EmbedIO uses [SWAN](https://github.com/unosquare/swan)'s `Terminal` to display all messages. You can disable them or change the verbosity by modifying the `Terminal` settings.
+We moved the logging from SWAN to a new class `Logger`. You can Register or Unregister log targets, by default the `ConsoleLogger` is enabled in the startup. You can Unregister using:
 
 ```csharp
-Terminal.Settings.DisplayLoggingMessageType = LogMessageType.None;
+Logger.UnregisterLogger<ConsoleLogger>();
 ```
