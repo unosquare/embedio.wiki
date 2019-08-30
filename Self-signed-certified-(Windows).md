@@ -1,16 +1,13 @@
-# Running EmbedIO
-
-First, create the self-signed certified Powershell:
+Run the following script as Administrato using Powershell:
 
 ```powershell
-# Run the following script as Administrator
 $date_now = Get-Date
 $extended_date = $date_now.AddYears(3)
 
 $cert = New-SelfSignedCertificate -certstorelocation cert:\localmachine\my -dnsname unosquare.io -notafter $extended_date
 ```
 
-Add the certified to the desire port:
+Then you can bind the port to the certificate with `netsh`:
 
 ```powershell
 # Run the following script as Administrator
