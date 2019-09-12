@@ -7,7 +7,9 @@
 
 ## Immutable configuration
 
-Previous versions of EmbedIO allowed you to register and unregister modules, web API controllers, and virtual paths for static files while a web server was running. This had a direct impact on both code complexity and run-time performance: for instance, every time , version 3 has _immutable configuration_: once a web server is started, its configuration (the set of properties that define the web server's behavior, as well as the list of registered modules) becomes read-only, and so does the configuration of all registered modules, lists of web API controllers, etc.
+Previous versions of EmbedIO allowed you to register and unregister modules, web API controllers, and virtual paths for static files while a web server was running. This had a direct impact on both code complexity and run-time performance.
+
+Version 3 has _immutable configuration_: once a web server is started, its configuration (the set of properties that define the web server's behavior, as well as the list of registered modules) becomes read-only, and so does the configuration of all registered modules, lists of web API controllers, etc.
 
 Another consequence of immutable configuration is that it is no longer possible to unregister modules, controllers, and virtual paths: the `Unregister****` methods have simply been removed. 
 
