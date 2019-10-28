@@ -85,8 +85,8 @@ You can open the Response Output Stream with the extension [OpenResponseStream](
     public async Task GetBinary() 
     {
 	// Call a fictional external source
-	var stream = HttpContext.OpenResponseStream();
-	await stream.WriteAsync(dataBuffer, 0, 0);
+	using (var stream = HttpContext.OpenResponseStream())
+		await stream.WriteAsync(dataBuffer, 0, 0);
     }
 ```
 
