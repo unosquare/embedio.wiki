@@ -4,9 +4,11 @@ This cookbook includes common tasks and solutions for EmbedIOv3.
 
 - [Reading from a POST body as a dictionary (application/x-www-form-urlencoded)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
 - [Reading from a POST body as a JSON payload (application/json)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
- - [Reading from a POST body as a FormData (multipart/form-data)](#reading-from-a-post-body-as-a-formdata-multipartform-data)
- - [Writing a binary stream](#writing-a-binary-stream)
+- [Reading from a POST body as a FormData (multipart/form-data)](#reading-from-a-post-body-as-a-formdata-multipartform-data)
+- [Writing a binary stream](#writing-a-binary-stream)
 - [How to turn off logging](#how-to-turn-off-logging)
+- [Set custom Error page](#set-custom-error-page)
+
 
 ## Reading from a POST body as a dictionary (application/x-www-form-urlencoded)
 
@@ -91,8 +93,33 @@ You can open the Response Output Stream with the extension [OpenResponseStream](
 ```
 
 ## How to turn off logging
+
 We moved the logging from SWAN to a new class `Logger`. You can Register or Unregister log targets, by default the `ConsoleLogger` is enabled in the startup. You can Unregister using:
 
 ```csharp
 Logger.UnregisterLogger<ConsoleLogger>();
+```
+
+## Set custom Error page
+
+EmbedIO can handle two types of HTTP Exceptions, one by Webserver and another by `WebModule` by using the same extension method `HandleHttpException`. So you can set a general handler and/or specific handler by each module. The following snippet shows how to set a custom handler for a Webserver:
+
+```csharp
+    var server = new WebServer(8877);
+
+    // use this method to set a callback
+    server.HandleHttpException(async (ctx, ex) => {
+        ctx.Response.StatusCode = ex.StatusCode;
+
+        switch (ex.StatusCode)
+        {
+            case 404:
+                await ctx.SendStringAsync("Your content", "text/html", Encoding.UTF8);
+                break;
+            default:
+                // Handle other HTTP Status codes or call the default handler 'SendStandardHtmlAsync'
+                await ctx.SendStandardHtmlAsync(ex.StatusCode);
+                break;
+        }
+    });
 ```
