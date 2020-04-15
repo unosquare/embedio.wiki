@@ -2,6 +2,7 @@
 
 This cookbook includes common tasks and solutions for EmbedIOv3.
 
+- [Example of a GET Request](#example-of-a-get-request)
 - [Reading from a POST body as a dictionary (application/x-www-form-urlencoded)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
 - [Reading from a POST body as a JSON payload (application/json)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
 - [Reading from a POST body as a FormData (multipart/form-data)](#reading-from-a-post-body-as-a-formdata-multipartform-data)
@@ -9,6 +10,25 @@ This cookbook includes common tasks and solutions for EmbedIOv3.
 - [How to turn off logging](#how-to-turn-off-logging)
 - [Set custom Error page](#set-custom-error-page)
 
+
+## Example of a GET Request
+
+```csharp
+    [Route(HttpVerbs.Get, "/ping")]
+    public async Task<string> TableTennis()
+    {
+        return "pong";
+    }
+```
+Parameters can be added with the `QueryField` attribute.
+```csharp
+    //hello?username=Elvis
+    [Route(HttpVerbs.Get, "/hello")]
+    public async Task<string> Hello([QueryField] string username)
+    {
+        return $"Hello {username}";
+    }
+```
 
 ## Reading from a POST body as a dictionary (application/x-www-form-urlencoded)
 
