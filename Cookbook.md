@@ -3,153 +3,337 @@
 This cookbook includes common tasks and solutions for EmbedIOv3.
 
 - [Example of a GET Request](#example-of-a-get-request)
-- [Reading from a POST body as a dictionary (application/x-www-form-urlencoded)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
-- [Reading from a POST body as a JSON payload (application/json)](#reading-from-a-post-body-as-a-json-payload-applicationjson)
-- [Reading from a POST body as a FormData (multipart/form-data)](#reading-from-a-post-body-as-a-formdata-multipartform-data)
-- [Writing a binary stream](#writing-a-binary-stream)
-- [How to turn off logging](#how-to-turn-off-logging)
-- [Set custom Error page](#set-custom-error-page)
-
+  - [Automatic serialization of results](#automatic-serialization-of-results)
+  - [Asynchronous controller methods](#asynchronous-controller-methods)
+- [Route parameters](#route-parameters)
+  - [Using parametric routes](#using-parametric-routes)
+  - [Optional route parameters](#optional-route-parameters)
+- [URL query parameters](#url-query-parameters)
+  - [Retrieving single parameters](#retrieving-single-parameters)
+  - [Retrieving all parameters as a collection](#retrieving-all-parameters-as-a-collection)
+- [Form values (`application/x-www-form-urlencoded`)](#form-values-applicationx-www-form-urlencoded)
+  - [Retrieving single values](#retrieving-single-values)
+  - [Retrieving all values as a collection](#retrieving-all-values-as-a-collection)
+- [Reading a request body as JSON (`application/json`)](#reading-a-request-body-as-json-applicationjson)
+- [Custom deserialization of request data (pass **anything** as a controller method parameter!)](#custom-deserialization-of-request-data-pass-anything-as-a-controller-method-parameter)
+- [Multi-part forms and file uploads (`multipart/form-data`)](#multi-part-forms-and-file-uploads-multipartform-data)
+- [Writing a custom response body](#writing-a-custom-response-body)
+  - [Writing to the response body as a stream](#writing-to-the-response-body-as-a-stream)
+  - [Writing to the response body as text](#writing-to-the-response-body-as-text)
+- [Logging (turn off or customize)](#logging-turn-off-or-customize)
+- [Setting a custom error page](#setting-a-custom-error-page)
 
 ## Example of a GET Request
 
-```csharp
+Returning a simple value:
+
+```C#
     [Route(HttpVerbs.Get, "/ping")]
-    public async Task<string> TableTennis()
+    public string TableTennis()
     {
         return "pong";
     }
 ```
-Parameters can be added with the `QueryField` attribute.
-```csharp
-    //hello?username=Elvis
+
+### Automatic serialization of results
+
+Any returned value will be serialized and sent as response body.
+
+The default serialization method uses [`Swan.Json`](https://unosquare.github.io/swan/#the-json-formatter). Serialization can be customized at module level by setting the [`Serializer`](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.WebApiModuleBase.html#EmbedIO_WebApi_WebApiModuleBase_Serializer) property.
+
+### Asynchronous controller methods
+
+If any asynchronous operations are involved, a [`Task<TResult>`](https://docs.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1) object can be returned:
+
+```C#
+    [Route(HttpVerbs.Get, "/ping")]
+    public async Task<string> TableTennisAsync()
+    {
+        // You will probably want to do something more useful than this.
+        await Task.Delay(500);
+
+        return "pong";
+    }
+```
+
+## Route parameters
+
+### Using parametric routes
+
+Routes can be parametric. Route parameters will be automatically passed as method parameters of the same name. If the type of the parameter is not `string` or `object`, the relevant part of the URL will be parsed and a `400 Bad Request` response will be sent to the client if parsing is not successful.
+
+```C#
+    // hello/paul
+    [Route(HttpVerbs.Get, "/hello/{name}")]
+    public string SayHello(string name)
+    {
+        return $"Hello, {name}";
+    }
+```
+
+### Optional route parameters
+
+A route parameters preceded by a question mark is considered optional.
+
+```C#
+    // orders/123 -> list of orders for customer id 123
+    // orders/123/456 -> list of orders for customer id 123 containing item id 456
+    [Route(HttpVerbs.Get, "/orders/{customerId}/{?itemId}")]
+    public async IEnumerable<Order> RetrieveOrderListByCustomer(int customerId, int? itemId)
+    {
+        var orders = itemId.HasValue
+            ? await Database.GetOrdersByCustomerAndItem(customerId, itemId)
+            : await Database.GetOrdersByCustome(customerId);
+
+        if (orders == null)
+        {
+            throw HttpException.NotFound("No orders were found in database.");
+        }
+
+        return orders;
+    }
+```
+
+## URL query parameters
+
+### Retrieving single parameters
+
+URL query parameters can be retrieved as method parameters using the [`QueryField` attribute](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.QueryFieldAttribute.html).
+
+```C#
+    // hello?username=Elvis
     [Route(HttpVerbs.Get, "/hello")]
-    public async Task<string> Hello([QueryField] string username)
+    public string Hello([QueryField] string username)
     {
         return $"Hello {username}";
     }
 ```
 
-## Reading from a POST body as a dictionary (application/x-www-form-urlencoded)
+### Retrieving all parameters as a collection
 
-For reading a dictionary from an HTTP Request body inside a WebAPI method you can add an argument to your method with the attribute `FormData`.
+The whole set of query parameters can be retrieved as a method parameter with the [`QueryData` attribute](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.QueryDataAttribute.html). Note that the parameter must be of type [`System.Specialized.NameValueCollection`](https://docs.microsoft.com/en-us/dotnet/api/system.collections.specialized.namevaluecollection).
 
-```csharp
-    [Route(HttpVerbs.Post, "/data")]
-    public async Task PostData([FormData] NameValueCollection data) 
+If the request has no query parameters, an empty `NameValueCollection` will be passed to the method.
+
+```C#
+    // hello?foo=bar&anything=at_all
+    [Route(HttpVerbs.Get, "/hello")]
+    public async Task<string> Hello([QueryData] NameValueCollection parameters)
     {
-        // Perform an operation with the data
-        await SaveData(data);
+        var sb = new StringBuilder();
+        foreach (var key in parameters.AllKeys)
+        {
+            await Task.Yield(); // Easy on the CPU
+            sb.AppendLine($"Parameter '{key}' is '{parameters[key]}'.");
+        }
+        return sb.ToString();
     }
 ```
 
-Or you can use [GetRequestFormDataAsync](#) extension method if you are working in a custom Web Module. This method works directly from `IHttpContext` and returns the key-value pairs sent by using the Content-Type 'application/x-www-form-urlencoded'.
+Query parameters can also be retrieved directly from the HTTP context, using the [`GetRequestQueryData` extension method](https://unosquare.github.io/embedio/api/EmbedIO.HttpContextExtensions.html#EmbedIO_HttpContextExtensions_GetRequestQueryData_EmbedIO_IHttpContext_).
 
-```csharp
-    [Route(HttpVerbs.Post, "/data")]
-    public async Task PostData() 
+```C#
+    // hello?foo=bar&anything=at_all
+    [Route(HttpVerbs.Get, "/hello")]
+    public async Task<string> Hello()
     {
-        var data = HttpContext.GetRequestFormDataAsync();
-	
-        // Perform an operation with the data
-        await SaveData(data);
+        var parameters = HttpContext.GetRequestQueryData();
+        var sb = new StringBuilder();
+        foreach (var key in parameters.AllKeys)
+        {
+            await Task.Yield(); // Easy on the CPU
+            sb.AppendLine($"Parameter '{key}' is '{parameters[key]}'.");
+        }
+        return sb.ToString();
     }
 ```
 
-# Reading from a POST body as a JSON payload (application/json)
+## Form values (`application/x-www-form-urlencoded`)
 
-For reading a JSON payload and deserialize it to an object from an HTTP Request body you can use [GetRequestDataAsync<T>](#). This method works directly from `IHttpContext` and returns an object of the type specified in the generic type.
+### Retrieving single values
 
-```csharp
-    [Route(HttpVerbs.Post, "/data")]
-    public async Task PostJsonData() 
+Form values can be retrieved as method parameters using the [`FormField` attribute](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.FormFieldAttribute.html).
+
+```C#
+    [Route(HttpVerbs.Post, "/login")]
+    public async Task Login([FormField] string user, [FormField("pwd")] string password)
     {
-        var data = HttpContext.GetRequestDataAsync<MyData>();
-	
-        // Perform an operation with the data
-        await SaveData(data);
+        // Note that MyProgram.CheckCredentialsAsync is just an example, not part of EmbedIO.
+        // We'll assume it returns Task<bool>.
+        var location = await MyProgram.CheckCredentialsAsync(user, password) ? "/home" : "/loginFailed";
+
+        throw HttpException.Redirect(location);
     }
 ```
 
-An alternative is creating a custom Attribute implementing `IRequestDataAttribute` interface. This interface requires the implementation of a method receiving an instance of the WebAPI Controller and returning a `Task<T>`. For example, you can use the following attribute to deserialize the content of the POST body into a `GridDataRequest` object from [Tubular](https://github.com/unosquare/tubular-dotnet):
+### Retrieving all values as a collection
 
-```csharp
-    [AttributeUsage(AttributeTargets.Parameter)]
-    public class JsonGridDataRequestAttribute : Attribute, IRequestDataAttribute<WebApiController, GridDataRequest>
+The whole set of form values can be retrieved as a method parameter with the [`FormData` attribute](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.FormDataAttribute.html). Note that the parameter must be of type [`System.Specialized.NameValueCollection`](https://docs.microsoft.com/en-us/dotnet/api/system.collections.specialized.namevaluecollection).
+
+If the request body contains no form data, an empty `NameValueCollection` will be passed to the method.
+
+```C#
+    [Route(HttpVerbs.Post, "/login")]
+    public async Task Login([FormData] NameValueCollection data)
     {
-        public Task<GridDataRequest> GetRequestDataAsync(WebApiController controller)
-            => controller.HttpContext.GetRequestDataAsync(RequestDeserializer.Json<GridDataRequest>);
+        // Note that MyProgram.CheckCredentialsAsync is just an example, not part of EmbedIO.
+        // We'll assume it returns Task<bool>.
+        var location = await MyProgram.CheckCredentialsAsync(data["user"], data["pwd"])
+            ? "/home"
+            : "/loginFailed";
+
+        throw HttpException.Redirect(location);
     }
 ```
 
-This attribute can be used in the argument of a Controller method:
+Form data can also be retrieved directly from the HTTP context, using the [`GetRequestFormDataAsync` extension method](https://unosquare.github.io/embedio/api/EmbedIO.HttpContextExtensions.html#EmbedIO_HttpContextExtensions_GetRequestFormDataAsync_EmbedIO_IHttpContext_).
 
-```csharp
-    [Route(HttpVerbs.Post, "/people")]
-    public async Task<object> PostPeople([JsonGridDataRequest] GridDataRequest gridDataRequest)
-        => gridDataRequest.CreateGridDataResponse((await _dbContext.People.SelectAllAsync()).AsQueryable());
+```C#
+    [Route(HttpVerbs.Post, "/login")]
+    public async Task Login()
+    {
+        // Note that MyProgram.CheckCredentialsAsync is just an example, not part of EmbedIO.
+        // We'll assume it returns Task<bool>.
+        var data = await HttpContext.GetRequestFormDataAsync();
+        var location = await MyProgram.CheckCredentialsAsync(data["user"], data["pwd"])
+            ? "/home"
+            : "/loginFailed";
+
+        throw HttpException.Redirect(location);
+    }
 ```
 
-This way is effective if you are using the same type in multiple methods.
+## Reading a request body as JSON (`application/json`)
 
-# Reading from a POST body as a FormData (multipart/form-data)
+A request body, deserialized as JSON, can be retrieved as a method parameter using the [`JsonData` attribute](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.JsonDataAttribute.html).
 
-EmbedIO doesn't provide the functionality to read from a Multipart FormData stream. But you can check the [HttpMultipartParser Nuget](https://www.nuget.org/packages/HttpMultipartParser/) and connect the Request input directly to the HttpMultipartParser, very helpful and small library.
+If the request body cannot be deserialized to the type of the parameter, a `400 Bad Request` response will be sent to the client.
 
-A sample code using the previous library:
+```C#
+    public class Person
+    {
+        public string Name { get; set; }
+        public int Age { get; set; }
+    }
 
-```csharp
+    // Request body: { "Name": "John"; "Age": 42 }
+    [Route(HttpVerbs.Post, "/describe")]
+    public string DescribePerson([JsonData] Person person)
+    {
+        return $"{person.Name} is {person.Age} years old.";
+    }
+```
+
+A deserialized request body can also be retrieved directly from the HTTP context, using the [`GetRequestDataAsync<TData>` extension method](https://unosquare.github.io/embedio/api/EmbedIO.HttpContextExtensions.html#EmbedIO_HttpContextExtensions_GetRequestDataAsync__1_EmbedIO_IHttpContext_).
+
+```C#
+    public class Person
+    {
+        public string Name { get; set; }
+        public int Age { get; set; }
+    }
+
+    // Request body: { "Name": "John"; "Age": 42 }
+    [Route(HttpVerbs.Post, "/describe")]
+    public async Task<string> DescribePerson()
+    {
+        var data = await HttpContext.GetRequestDataAsync<Person>();
+        return $"{person.Name} is {person.Age} years old.";
+    }
+```
+
+## Custom deserialization of request data (pass **anything** as a controller method parameter!)
+
+The attributes used in the above examples are not based on some internal-use-only black magic. If an attribute that implements one or more of the following interfaces, if placed on a controller method parameter, will be automatically used to retrieve data from a request and inject it into the method call:
+
+- [`IRequestDataAttribute<TController>`](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.IRequestDataAttribute-1.html) when the code to retrieve data is independent of the type of the parameter;
+- [`IRequestDataAttribute<TController, TData>`](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.IRequestDataAttribute-2.html) when a specific parameter type is required to inject retrieved data;
+- [`INonNullRequestDataAttribute<TController, TData>`](https://unosquare.github.io/embedio/api/EmbedIO.WebApi.INonNullRequestDataAttribute-2.html) same as the previous, to use when the retrieved data can never be `null`, to keep static analyzers happy.
+
+All three interfaces are quite simple, each consisting of just one method. Refer to the linked documentation for more details. You can also have a look at the source code for the following classes to see how simple it is to create your own data-retrieving attributes:
+
+- [`JsonDataAttribute`](https://github.com/unosquare/embedio/blob/v3.X/src/EmbedIO/WebApi/JsonDataAttribute.cs) (implementing `IRequestDataAttribute<TController>`)
+- [`QueryDataAttribute`](https://github.com/unosquare/embedio/blob/v3.X/src/EmbedIO/WebApi/QueryDataAttribute.cs) and [`FormDataAttribute`](https://github.com/unosquare/embedio/blob/v3.X/src/EmbedIO/WebApi/FormDataAttribute.cs) (implementing `IRequestDataAttribute<TController, TData>`)
+- [`QueryFieldAttribute`](https://github.com/unosquare/embedio/blob/v3.X/src/EmbedIO/WebApi/QueryFieldAttribute.cs) and [`FormFieldAttribute`](https://github.com/unosquare/embedio/blob/v3.X/src/EmbedIO/WebApi/FormFieldAttribute.cs) (implementing both `IRequestDataAttribute<TController>` and `IRequestDataAttribute<TController, TData>` - twice!)
+
+## Multi-part forms and file uploads (`multipart/form-data`)
+
+There is no built-in functionality in EmbedIO to read a multi-part form from a request body. However, you can use the [HttpMultipartParser library](https://www.nuget.org/packages/HttpMultipartParser/) to do that, as shown below.
+
+```C#
     [Route(HttpVerbs.Post, "/upload")]
     public async Task UploadFile()
     {
         var parser = await MultipartFormDataParser.ParseAsync(Request.InputStream);
+
         // Now you can access parser.Files
+        // ...
     }
 ```
 
-There is [another solution](http://stackoverflow.com/questions/7460088/reading-file-input-from-a-multipart-form-data-post) but it requires this [Microsoft Nuget](https://www.nuget.org/packages/Microsoft.AspNet.WebApi.Client).
+## Writing a custom response body
 
-# Writing a binary stream
+### Writing to the response body as a stream
 
-You can open the Response Output Stream with the extension [OpenResponseStream]().
+You can open the response body as a `Stream` with the [`OpenResponseStream` extension method](https://unosquare.github.io/embedio/api/EmbedIO.HttpContextExtensions.html#EmbedIO_HttpContextExtensions_OpenRequestStream_EmbedIO_IHttpContext_).
 
-```csharp
+```C#
     [Route(HttpVerbs.Get, "/binary")]
-    public async Task GetBinary() 
+    public async Task GetBinary()
     {
-	// Call a fictional external source
-	using (var stream = HttpContext.OpenResponseStream())
-		await stream.WriteAsync(dataBuffer, 0, 0);
+        // Call a fictional external source
+        using (var stream = HttpContext.OpenResponseStream())
+        {
+            await stream.WriteAsync(dataBuffer, 0, 0);
+        }
     }
 ```
 
-## How to turn off logging
+### Writing to the response body as text
 
-We moved the logging from SWAN to a new class `Logger`. You can Register or Unregister log targets, by default the `ConsoleLogger` is enabled in the startup. You can Unregister using:
+You can open the response body as a `TextWriter` with the [`OpenResponseText` extension method](https://unosquare.github.io/embedio/api/EmbedIO.HttpContextExtensions.html#EmbedIO_HttpContextExtensions_OpenResponseText_EmbedIO_IHttpContext_System_Nullable_Encoding__System_Boolean_System_Boolean_).
 
-```csharp
+```C#
+    [Route(HttpVerbs.Get, "/hello")]
+    public async Task GetBinary()
+    {
+        using (var writer = HttpContext.OpenResponseText())
+        {
+            await writer.WriteAsync("Hello!");
+        }
+    }
+```
+
+## Logging (turn off or customize)
+
+If all you want is to turn logging off, do this before initializing your web server:
+
+```C#
 Logger.UnregisterLogger<ConsoleLogger>();
 ```
 
-## Set custom Error page
+Refer to the [documentation for `Swan.Logger`](https://unosquare.github.io/swan/api/Swan.Logging.Logger.html) for more detailed information, including how to log on files.
 
-EmbedIO can handle two types of HTTP Exceptions, one by Webserver and another by `WebModule` by using the same extension method `HandleHttpException`. So you can set a general handler and/or specific handler by each module. The following snippet shows how to set a custom handler for a Webserver:
+## Setting a custom error page
 
-```csharp
+HTTP exceptions can be handled both at module level and at web server level.
+
+Here's how toset a custom handler for a web server:
+
+```C#
     var server = new WebServer(8877);
 
-    // use this method to set a callback
-    server.HandleHttpException(async (ctx, ex) => {
-        ctx.Response.StatusCode = ex.StatusCode;
+    server.HandleHttpException(async (context, exception) =>
+    {
+        context.Response.StatusCode = exception.StatusCode;
 
-        switch (ex.StatusCode)
+        switch (exception.StatusCode)
         {
             case 404:
-                await ctx.SendStringAsync("Your content", "text/html", Encoding.UTF8);
+                await context.SendStringAsync("Your content", "text/html", Encoding.UTF8);
                 break;
             default:
-                // Handle other HTTP Status codes or call the default handler 'SendStandardHtmlAsync'
-                await ctx.SendStandardHtmlAsync(ex.StatusCode);
+                await HttpExceptionHandler.Default(context, exception);
                 break;
         }
     });
