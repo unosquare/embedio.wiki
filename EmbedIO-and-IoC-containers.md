@@ -239,4 +239,4 @@ namespace EmbedIO.Samples.DependencyInjection
 
 ---
 
-<sup>*</sup> OK, I lied a little bit: it will work if you controller _never_ uses either of its `HttpContext`, `Route`, `CancellationToken`, `Request`, `Response`, `User`, and `Session` properties. Kind of an edge case, as you see. Plus, it's bad practice anyway.
+<sup>*</sup> OK, I lied a little bit: it will work if you controller _never_ uses either of its `HttpContext`, `Route`, `CancellationToken`, `Request`, `Response`, `User`, and `Session` properties. Kind of an edge case, as you can see. Plus, it's bad practice anyway.
