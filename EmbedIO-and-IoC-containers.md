@@ -194,7 +194,7 @@ namespace EmbedIO.Samples.DependencyInjection
             using (var ctSource = new CancellationTokenSource())
             {
                 Task.WaitAll(
-                    RunWebServerAsync("http://*:8877", ctSource.Token),
+                    RunWebServerAsync("http://*:8877", container, ctSource.Token),
                     WaitForUserBreakAsync(ctSource.Cancel));
             }
 
@@ -203,9 +203,12 @@ namespace EmbedIO.Samples.DependencyInjection
         }
 
         // Create and run a web server.
-        private static async Task RunWebServerAsync(string url, CancellationToken cancellationToken)
+        private static async Task RunWebServerAsync(
+            string url,
+            IContainer container,
+            CancellationToken cancellationToken)
         {
-            using var server = CreateWebServer(url);
+            using var server = CreateWebServer(url, container);
             await server.RunAsync(cancellationToken).ConfigureAwait(false);
         }
 
