@@ -78,7 +78,7 @@ A route parameters preceded by a question mark is considered optional.
 ```C#
     // orders/123 -> list of orders for customer id 123
     // orders/123/456 -> list of orders for customer id 123 containing item id 456
-    [Route(HttpVerbs.Get, "/orders/{customerId}/{?itemId}")]
+    [Route(HttpVerbs.Get, "/orders/{customerId}/{itemId?}")]
     public async IEnumerable<Order> RetrieveOrderListByCustomer(int customerId, int? itemId)
     {
         var orders = itemId.HasValue
