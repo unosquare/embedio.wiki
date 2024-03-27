@@ -237,7 +237,7 @@ A deserialized request body can also be retrieved directly from the HTTP context
     [Route(HttpVerbs.Post, "/describe")]
     public async Task<string> DescribePerson()
     {
-        var data = await HttpContext.GetRequestDataAsync<Person>();
+        var person = await HttpContext.GetRequestDataAsync<Person>();
         return $"{person.Name} is {person.Age} years old.";
     }
 ```
